@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <title>Edit Expense | Expense Tracker</title>
+    <link rel="stylesheet" href="/css/style.css">
+
+    <style>
+        body {
+            background-color: #f5f6fa;
+        }
+
+        .login-card {
+            background-color: white;
+            border-radius: 10px;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #dc3545;
+        }
+
+        .login-button {
+            background-color: #dc3545;
+            margin-top: 10px;
+        }
+
+        .register-link a {
+            color: #dc3545;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-container">
+
+        <div class="login-card">
+
+            <h1>Edit Expense</h1>
+
+            <p class="login-subtitle">
+                Update your expense details.
+            </p>
+
+            <form action="/update-expense" method="post">
+
+                <input type="hidden" name="id" th:value="${expense.id}">
+
+                <div class="form-group">
+                    <label>Expense Title</label>
+                    <input type="text" name="title"
+                           th:value="${expense.title}" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Amount (₹)</label>
+                    <input type="number" name="amount"
+                           th:value="${expense.amount}"
+                           min="1" step="0.01" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Category</label>
+                    <select name="category" required>
+
+                        <option value="Food"
+                                th:selected="${expense.category == 'Food'}">Food</option>
+
+                        <option value="Travel"
+                                th:selected="${expense.category == 'Travel'}">Travel</option>
+
+                        <option value="Shopping"
+                                th:selected="${expense.category == 'Shopping'}">Shopping</option>
+
+                        <option value="Bills"
+                                th:selected="${expense.category == 'Bills'}">Bills</option>
+
+                        <option value="Education"
+                                th:selected="${expense.category == 'Education'}">Education</option>
+
+                        <option value="Other"
+                                th:selected="${expense.category == 'Other'}">Other</option>
+
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" name="date"
+                           th:value="${expense.date}" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Description</label>
+                    <input type="text" name="description"
+                           th:value="${expense.description}">
+                </div>
+
+                <button type="submit" class="login-button">
+                    Save Changes
+                </button>
+
+            </form>
+
+            <p class="register-link">
+                <a href="/expenses">Back to Expenses</a>
+            </p>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

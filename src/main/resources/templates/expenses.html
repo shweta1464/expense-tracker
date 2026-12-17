@@ -1,0 +1,181 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <title>My Expenses | Expense Tracker</title>
+    <link rel="stylesheet" href="/css/style.css">
+
+    <style>
+        body {
+            background-color: #f5f6fa;
+        }
+
+        .login-card {
+            max-width: 1000px;
+            width: 100%;
+            background-color: white;
+            border-radius: 10px;
+            padding: 30px;
+        }
+
+        h1 {
+            margin-bottom: 5px;
+        }
+
+        .login-subtitle {
+            color: #777;
+            margin-bottom: 25px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background-color: #eeeeee;
+            color: #333333;
+            padding: 12px;
+        }
+
+        td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+
+        tr:hover {
+            background-color: #f9f9f9;
+        }
+
+        .edit-button {
+            background-color: #007bff;
+            color: white;
+            padding: 8px 12px;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+
+        .delete-button {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .page-button {
+            display: inline-block;
+            margin-top: 20px;
+            margin-right: 10px;
+            padding: 10px 20px;
+            background-color: #00897B;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+
+        .page-button:hover {
+            background-color: #00695C;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-container">
+
+        <div class="login-card">
+
+            <h1>My Expenses</h1>
+
+            <p class="login-subtitle">
+                View and manage your expenses.
+            </p>
+
+            <div style="overflow-x:auto;">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Amount (₹)</th>
+                            <th>Category</th>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr th:each="expense : ${expenses}">
+
+                            <td th:text="${expense.title}"></td>
+
+                            <td th:text="${expense.amount}"></td>
+
+                            <td th:text="${expense.category}"></td>
+
+                            <td th:text="${expense.date}"></td>
+
+                            <td th:text="${expense.description}"></td>
+
+                            <td style="white-space:nowrap;">
+
+                                <a th:href="@{/edit-expense(id=${expense.id})}"
+                                   class="edit-button">
+                                    Edit
+                                </a>
+
+                                <form action="/delete-expense"
+                                      method="post"
+                                      style="display:inline-block;">
+
+                                    <input type="hidden"
+                                           name="id"
+                                           th:value="${expense.id}">
+
+                                    <button type="submit"
+                                            class="delete-button">
+                                        Delete
+                                    </button>
+
+                                </form>
+
+                            </td>
+
+                        </tr>
+
+                        <tr th:if="${#lists.isEmpty(expenses)}">
+                            <td colspan="6">
+                                No expenses found.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <a href="/dashboard" class="page-button">
+                Back to Dashboard
+            </a>
+
+            <a href="/add-expense" class="page-button">
+                Add New Expense
+            </a>
+
+        </div>
+
+    </div>
+
+</body>
+</html>
+
+
+

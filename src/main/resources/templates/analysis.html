@@ -1,0 +1,124 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <title>Expense Analysis</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333333;
+        }
+
+        p {
+            color: #777;
+            text-align: center;
+        }
+
+        .chart {
+            height: 350px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            border-left: 2px solid #555;
+            border-bottom: 2px solid #555;
+            margin: 50px 20px 20px;
+            padding: 0 20px;
+        }
+
+        .bar-item {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            flex: 1;
+        }
+
+        .bar {
+            width: 55px;
+            background: #4285f4;
+            border-radius: 6px 6px 0 0;
+            min-height: 3px;
+        }
+
+        .amount {
+            margin-bottom: 5px;
+            font-size: 12px;
+        }
+
+        .category {
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        .back-button {
+            display: inline-block;
+            margin-top: 25px;
+            padding: 10px 20px;
+            background: #00897B;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+
+        .back-button:hover {
+            background: #00695C;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h2>Category-wise Expense Analysis</h2>
+
+        <p>View your expenses according to different categories.</p>
+
+        <div th:if="${#maps.isEmpty(categoryExpenses)}">
+            <p>No expenses available for analysis.</p>
+        </div>
+
+        <div class="chart" th:unless="${#maps.isEmpty(categoryExpenses)}">
+
+            <div class="bar-item" th:each="entry : ${categoryExpenses}">
+
+                <div class="amount"
+                     th:text="${'₹' + #numbers.formatDecimal(entry.value, 1, 0)}">
+                </div>
+
+                <div class="bar"
+                     th:style="|height: ${categoryWidths[entry.key]}%|">
+                </div>
+
+                <div class="category" th:text="${entry.key}"></div>
+
+            </div>
+
+        </div>
+
+        <a href="/dashboard" class="back-button">
+            Back to Dashboard
+        </a>
+
+    </div>
+
+</body>
+</html>
