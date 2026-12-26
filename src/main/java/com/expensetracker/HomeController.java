@@ -1,4 +1,3 @@
-
 package com.expensetracker;
 
 import org.springframework.stereotype.Controller;
@@ -6,6 +5,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import jakarta.servlet.http.HttpSession;
 
 import java.time.YearMonth;
 import java.util.HashMap;
@@ -29,6 +29,11 @@ public class HomeController {
         this.expenseRepository = expenseRepository;
         this.incomeRepository = incomeRepository;
         this.budgetRepository = budgetRepository;
+    }
+
+    // Get logged-in user
+    private User getLoggedInUser(HttpSession session) {
+        return (User) session.getAttribute("loggedInUser");
     }
 
     // Home Page
@@ -84,7 +89,8 @@ public class HomeController {
     public String loginUser(
             @RequestParam String email,
             @RequestParam String password,
-            Model model) {
+            Model model,
+            HttpSession session) {
 
         User user = userRepository.findByEmail(email);
 
@@ -93,21 +99,30 @@ public class HomeController {
             return "login";
         }
 
+        session.setAttribute("loggedInUser", user);
+
         return "redirect:/dashboard";
     }
 
     // Logout
     @GetMapping("/logout")
-    public String logout() {
+    public String logout(HttpSession session) {
+        session.invalidate();
         return "redirect:/login";
     }
 
     // Dashboard
     @GetMapping("/dashboard")
-    public String dashboard(Model model) {
+    public String dashboard(Model model, HttpSession session) {
 
-        List<Expense> expenses = expenseRepository.findAll();
-        List<Income> incomes = incomeRepository.findAll();
+        User user = getLoggedInUser(session);
+
+        if (user == null) {
+            return "redirect:/login";
+        }
+
+        List<Expense> expenses = expenseRepository.findByUser(user);
+        List<Income> incomes = incomeRepository.findByUser(user);
 
         double totalExpenses = 0;
         double totalIncome = 0;
@@ -158,8 +173,8 @@ public class HomeController {
         model.addAttribute("categoryExpenses",
                 getCategoryExpenses(expenses));
 
-        // Monthly Budget
-        Budget budget = budgetRepository.findAll()
+        // User-wise Budget
+        Budget budget = budgetRepository.findByUser(user)
                 .stream()
                 .findFirst()
                 .orElse(null);
@@ -221,9 +236,15 @@ public class HomeController {
 
     // Analysis Page
     @GetMapping("/analysis")
-    public String analysis(Model model) {
+    public String analysis(Model model, HttpSession session) {
 
-        List<Expense> expenses = expenseRepository.findAll();
+        User user = getLoggedInUser(session);
+
+        if (user == null) {
+            return "redirect:/login";
+        }
+
+        List<Expense> expenses = expenseRepository.findByUser(user);
 
         Map<String, Double> categoryExpenses =
                 getCategoryExpenses(expenses);
@@ -260,7 +281,12 @@ public class HomeController {
 
     // Add Expense Page
     @GetMapping("/add-expense")
-    public String addExpense() {
+    public String addExpense(HttpSession session) {
+
+        if (getLoggedInUser(session) == null) {
+            return "redirect:/login";
+        }
+
         return "add-expense";
     }
 
@@ -271,7 +297,14 @@ public class HomeController {
             @RequestParam double amount,
             @RequestParam String category,
             @RequestParam String date,
-            @RequestParam(required = false) String description) {
+            @RequestParam(required = false) String description,
+            HttpSession session) {
+
+        User user = getLoggedInUser(session);
+
+        if (user == null) {
+            return "redirect:/login";
+        }
 
         Expense expense = new Expense();
 
@@ -280,6 +313,7 @@ public class HomeController {
         expense.setCategory(category);
         expense.setDate(date);
         expense.setDescription(description);
+        expense.setUser(user);
 
         expenseRepository.save(expense);
 
@@ -288,7 +322,12 @@ public class HomeController {
 
     // Add Income Page
     @GetMapping("/add-income")
-    public String addIncome() {
+    public String addIncome(HttpSession session) {
+
+        if (getLoggedInUser(session) == null) {
+            return "redirect:/login";
+        }
+
         return "add-income";
     }
 
@@ -299,7 +338,14 @@ public class HomeController {
             @RequestParam double amount,
             @RequestParam String category,
             @RequestParam String date,
-            @RequestParam(required = false) String description) {
+            @RequestParam(required = false) String description,
+            HttpSession session) {
+
+        User user = getLoggedInUser(session);
+
+        if (user == null) {
+            return "redirect:/login";
+        }
 
         Income income = new Income();
 
@@ -308,6 +354,7 @@ public class HomeController {
         income.setCategory(category);
         income.setDate(date);
         income.setDescription(description);
+        income.setUser(user);
 
         incomeRepository.save(income);
 
@@ -316,20 +363,38 @@ public class HomeController {
 
     // View Expenses
     @GetMapping("/expenses")
-    public String viewExpenses(Model model) {
+    public String viewExpenses(Model model, HttpSession session) {
 
-        model.addAttribute("expenses", expenseRepository.findAll());
+        User user = getLoggedInUser(session);
+
+        if (user == null) {
+            return "redirect:/login";
+        }
+
+        model.addAttribute("expenses",
+                expenseRepository.findByUser(user));
 
         return "expenses";
     }
 
     // Delete Expense
     @PostMapping("/delete-expense")
-    public String deleteExpense(@RequestParam int id) {
+    public String deleteExpense(
+            @RequestParam int id,
+            HttpSession session) {
 
-        Expense expense = expenseRepository.findById(id).orElse(null);
+        User user = getLoggedInUser(session);
 
-        if (expense != null) {
+        if (user == null) {
+            return "redirect:/login";
+        }
+
+        Expense expense = expenseRepository.findById(id)
+                .orElse(null);
+
+        if (expense != null && expense.getUser() != null &&
+            expense.getUser().getId() == user.getId()) {
+
             expenseRepository.delete(expense);
         }
 
@@ -340,11 +405,21 @@ public class HomeController {
     @GetMapping("/edit-expense")
     public String editExpense(
             @RequestParam int id,
-            Model model) {
+            Model model,
+            HttpSession session) {
 
-        Expense expense = expenseRepository.findById(id).orElse(null);
+        User user = getLoggedInUser(session);
 
-        if (expense == null) {
+        if (user == null) {
+            return "redirect:/login";
+        }
+
+        Expense expense = expenseRepository.findById(id)
+                .orElse(null);
+
+        if (expense == null || expense.getUser() == null ||
+            expense.getUser().getId() != user.getId()) {
+
             return "redirect:/expenses";
         }
 
@@ -361,11 +436,21 @@ public class HomeController {
             @RequestParam double amount,
             @RequestParam String category,
             @RequestParam String date,
-            @RequestParam(required = false) String description) {
+            @RequestParam(required = false) String description,
+            HttpSession session) {
 
-        Expense expense = expenseRepository.findById(id).orElse(null);
+        User user = getLoggedInUser(session);
 
-        if (expense == null) {
+        if (user == null) {
+            return "redirect:/login";
+        }
+
+        Expense expense = expenseRepository.findById(id)
+                .orElse(null);
+
+        if (expense == null || expense.getUser() == null ||
+            expense.getUser().getId() != user.getId()) {
+
             return "redirect:/expenses";
         }
 
@@ -382,15 +467,22 @@ public class HomeController {
 
     // Open Budget Page
     @GetMapping("/budget")
-    public String budgetPage(Model model) {
+    public String budgetPage(Model model, HttpSession session) {
 
-        Budget budget = budgetRepository.findAll()
+        User user = getLoggedInUser(session);
+
+        if (user == null) {
+            return "redirect:/login";
+        }
+
+        Budget budget = budgetRepository.findByUser(user)
                 .stream()
                 .findFirst()
                 .orElse(null);
 
         if (budget != null) {
-            model.addAttribute("currentBudget", budget.getAmount());
+            model.addAttribute("currentBudget",
+                    budget.getAmount());
         }
 
         return "budget";
@@ -398,22 +490,34 @@ public class HomeController {
 
     // Save Monthly Budget
     @PostMapping("/budget")
-    public String saveBudget(@RequestParam double amount) {
+    public String saveBudget(
+            @RequestParam double amount,
+            HttpSession session) {
+
+        User user = getLoggedInUser(session);
+
+        if (user == null) {
+            return "redirect:/login";
+        }
 
         if (amount <= 0) {
             return "redirect:/budget";
         }
 
-        Budget budget = budgetRepository.findAll()
+        Budget budget = budgetRepository.findByUser(user)
                 .stream()
                 .findFirst()
                 .orElse(new Budget());
 
         budget.setAmount(amount);
+        budget.setUser(user);
 
         budgetRepository.save(budget);
 
         return "redirect:/dashboard";
     }
+     @GetMapping("/forgot-password")
+public String forgotPasswordPage() {
+    return "forgot-password";
 }
-
+}
